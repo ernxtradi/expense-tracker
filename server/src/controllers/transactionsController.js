@@ -34,10 +34,16 @@ export const listTransactions = asyncHandler(async (req, res) => {
 
   const filter = { userId: req.user.id };
 
+  // Split visibility rules:
+  //  - fetching a parent's children: filter by splitParentId directly.
+  //  - filtering by category: include children, EXCLUDE parents (parents carry
+  //    no category; the money is categorized on the children).
+  //  - default list: hide children (their parent carries the real movement).
   if (splitParentId) {
     filter.splitParentId = splitParentId;
+  } else if (categoryId) {
+    filter.isSplitParent = false;
   } else {
-    // Default list hides split children (their parent carries the real movement).
     filter.splitParentId = null;
   }
 
@@ -160,6 +166,14 @@ export const createTransaction = asyncHandler(async (req, res) => {
 export const updateTransaction = asyncHandler(async (req, res) => {
   const txn = await Transaction.findOne({ _id: req.params.id, userId: req.user.id });
   if (!txn) throw httpError(404, 'Transaction not found');
+
+  // Editing amount/category on a split-involved row would break the invariant
+  // that children sum to the parent and that the parent stays uncategorized.
+  // Delete and re-create the split to change it.
+  const isSplitInvolved = txn.isSplitParent || txn.splitParentId;
+  if (isSplitInvolved && ('amount' in req.body || 'categoryId' in req.body)) {
+    throw httpError(400, 'Cannot edit amount/category on a split. Delete and re-create it.');
+  }
 
   const updatable = ['amount', 'date', 'categoryId', 'note', 'merchant', 'tags'];
   for (const key of updatable) {

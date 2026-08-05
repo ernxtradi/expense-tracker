@@ -8,7 +8,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // server/src/config -> repo root is three levels up.
 const repoRoot = path.resolve(__dirname, '../../..');
 
-dotenv.config({ path: path.join(repoRoot, '.env') });
+// Never load the developer's .env under test — tests must be deterministic and
+// independent of local config (otherwise e.g. ALLOW_REGISTRATION leaks in).
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config({ path: path.join(repoRoot, '.env') });
+}
 
 function required(name, fallback) {
   const value = process.env[name] ?? fallback;
@@ -39,7 +43,11 @@ export const env = {
   RP_ID: process.env.RP_ID || 'localhost',
   RP_NAME: process.env.RP_NAME || 'Finances',
   RP_ORIGIN: process.env.RP_ORIGIN || 'http://localhost:5173',
-  ALLOW_REGISTRATION: (process.env.ALLOW_REGISTRATION || 'true') === 'true',
+  // Default OFF: an open registration endpoint on a financial ledger lets anyone
+  // who knows the owner's email enroll a passkey and take over. First-run
+  // bootstrap works regardless (see webauthn registerOptions); flip to true only
+  // to add a device / recover from a lost one, then set it back.
+  ALLOW_REGISTRATION: (process.env.ALLOW_REGISTRATION || 'false') === 'true',
 
   // Daraja (Phase 5)
   DARAJA_ENV: process.env.DARAJA_ENV || 'sandbox',

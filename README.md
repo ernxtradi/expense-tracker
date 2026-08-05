@@ -27,7 +27,9 @@ Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
 ## Build status
 
 - **Phase 0 — Scaffolding ✅** monorepo, Vite client shell, Express server, Mongo
-  connection, health check, Docker.
+  connection, health check. Docker/compose files are present but **not yet
+  build-tested** (no Docker in the dev environment) — verify `docker compose build`
+  on your target host.
 - Phase 1 — Foundation (models, passkey auth, CRUD API) — next.
 - Phases 2–6 — MVP frontend, statement import, bills/loans depth, Daraja, polish.
 

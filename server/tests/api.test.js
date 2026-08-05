@@ -118,6 +118,62 @@ describe('splits', () => {
     expect(list.body.transactions[0].isSplitParent).toBe(true);
   });
 
+  test('category filter reaches into split children (not the parent)', async () => {
+    const acc = await makeAccount();
+    const food = (
+      await request(app)
+        .post('/api/categories')
+        .set('Cookie', cookie)
+        .send({ name: 'Food', type: 'expense' })
+    ).body;
+    const transport = (
+      await request(app)
+        .post('/api/categories')
+        .set('Cookie', cookie)
+        .send({ name: 'Transport', type: 'expense' })
+    ).body;
+
+    await request(app)
+      .post('/api/transactions')
+      .set('Cookie', cookie)
+      .send({
+        accountId: acc.id,
+        type: 'expense',
+        amount: 100,
+        splits: [
+          { amount: 60, categoryId: food.id },
+          { amount: 40, categoryId: transport.id },
+        ],
+      });
+
+    const byFood = await request(app)
+      .get(`/api/transactions?categoryId=${food.id}`)
+      .set('Cookie', cookie);
+    expect(byFood.body.transactions).toHaveLength(1);
+    expect(byFood.body.transactions[0].amount).toBe(60);
+    expect(byFood.body.transactions[0].isSplitParent).toBe(false);
+  });
+
+  test('cannot edit amount/category on a split row', async () => {
+    const acc = await makeAccount();
+    const parent = (
+      await request(app)
+        .post('/api/transactions')
+        .set('Cookie', cookie)
+        .send({
+          accountId: acc.id,
+          type: 'expense',
+          amount: 100,
+          splits: [{ amount: 60 }, { amount: 40 }],
+        })
+    ).body;
+    const res = await request(app)
+      .patch(`/api/transactions/${parent.id}`)
+      .set('Cookie', cookie)
+      .send({ amount: 200 });
+    expect(res.status).toBe(400);
+  });
+
   test('rejects splits that do not sum to the amount', async () => {
     const acc = await makeAccount();
     const res = await request(app)

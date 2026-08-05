@@ -32,12 +32,15 @@ export async function registerOptions(req, res, next) {
     const displayName = (req.body.displayName || '').trim();
     if (!email || !displayName) throw httpError(400, 'email and displayName are required');
 
-    const userCount = await User.countDocuments();
     let user = await User.findOne({ email });
 
-    // Gating: the very first user bootstraps the owner and is always allowed.
-    // Otherwise registration (new account OR new device) needs the recovery flag.
-    const isBootstrap = userCount === 0;
+    // Bootstrap = nobody has actually enrolled a passkey yet. Keyed on real
+    // credentials, not user docs, so an abandoned/typo'd registration (which
+    // leaves a credential-less user) can't permanently disable first-run enroll.
+    const enrolledCount = await User.countDocuments({ 'credentials.0': { $exists: true } });
+    const isBootstrap = enrolledCount === 0;
+    // Otherwise registration (new account OR new device) needs the recovery flag
+    // or an active session for the same account.
     const loggedIn = req.user && req.user.email === email;
     if (!isBootstrap && !loggedIn && !env.ALLOW_REGISTRATION) {
       throw httpError(403, 'Registration is disabled. Set ALLOW_REGISTRATION=true to enroll.');
@@ -118,10 +121,11 @@ export async function registerVerify(req, res, next) {
 export async function loginOptions(req, res, next) {
   try {
     const email = (req.body.email || '').trim().toLowerCase();
-    // No email supplied: fall back to the owner (single-user convenience).
+    // No email supplied: fall back to the owner that actually has a passkey
+    // (single-user convenience; skips any credential-less bootstrap remnant).
     const user = email
       ? await User.findOne({ email })
-      : await User.findOne({ isOwner: true });
+      : await User.findOne({ isOwner: true, 'credentials.0': { $exists: true } });
     if (!user || user.credentials.length === 0) {
       throw httpError(404, 'No passkey registered for this account');
     }

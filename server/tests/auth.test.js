@@ -31,6 +31,22 @@ describe('registration options', () => {
     const res = await request(app).post('/api/auth/register/options').send({ email: 'x@y.z' });
     expect(res.status).toBe(400);
   });
+
+  test('blocks enrolling onto an existing account when registration is off', async () => {
+    // An owner who already has a passkey (enrolled).
+    await User.create({
+      email: 'owner@example.com',
+      displayName: 'Owner',
+      isOwner: true,
+      credentials: [{ credentialID: 'abc', publicKey: 'def', counter: 0 }],
+    });
+    // No session, ALLOW_REGISTRATION defaults to false in tests -> must be denied,
+    // otherwise anyone knowing the email could push their own passkey (takeover).
+    const res = await request(app)
+      .post('/api/auth/register/options')
+      .send({ email: 'owner@example.com', displayName: 'Attacker' });
+    expect(res.status).toBe(403);
+  });
 });
 
 describe('login options', () => {
