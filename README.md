@@ -60,8 +60,10 @@ an IP**. Consequences:
   `client` container, giving you `https://finances.<tailnet>.ts.net`. Set `RP_ID` to that
   hostname and `RP_ORIGIN` to the `https://` URL.
 - **`RP_ID` is permanent**: changing it invalidates every passkey already registered.
-- **Lockout recovery**: passkey-only + a lost device = no reset. Set `ALLOW_REGISTRATION=true`
-  (or run `npm run enroll -w server`) to register a new device, then set it back to `false`.
+- **Lockout recovery**: passkey-only + a lost device = no reset. Set `ALLOW_REGISTRATION=true`,
+  restart, register a new passkey from the login screen, then set it back to `false`.
+  `npm run enroll -w server` lists enrolled devices; `-- --prune <email> <deviceName>` drops
+  the lost one afterwards.
 
 ## Deployment (Docker)
 

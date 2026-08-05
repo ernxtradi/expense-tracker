@@ -7,6 +7,10 @@ import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import { env } from './config/env.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
+import authRouter from './routes/auth.js';
+import accountsRouter from './routes/accounts.js';
+import categoriesRouter from './routes/categories.js';
+import transactionsRouter from './routes/transactions.js';
 
 export function createApp() {
   const app = express();
@@ -27,9 +31,10 @@ export function createApp() {
     res.json({ status: 'ok', service: 'finances-server', time: new Date().toISOString() });
   });
 
-  // Phase 1+ routers get mounted here, e.g.:
-  // app.use('/api/auth', authRouter);
-  // app.use('/api/accounts', accountsRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/accounts', accountsRouter);
+  app.use('/api/categories', categoriesRouter);
+  app.use('/api/transactions', transactionsRouter);
 
   app.use('/api', notFound);
   app.use(errorHandler);
