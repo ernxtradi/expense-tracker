@@ -1,70 +1,90 @@
-# Getting Started with Create React App
+# Finances
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A self-hosted, single-user personal finance tracker built for Kenyan money habits —
+**M-Pesa-first**, plus bank accounts, cash, and SACCO. Track **income, expenses, bills,
+and loans**, with a dashboard focused on *where the money goes*.
 
-## Available Scripts
+Because there is no personal-account read API for M-Pesa or Kenyan retail banks, money
+enters the ledger through three interchangeable sources that all write one schema:
 
-In the project directory, you can run:
+1. **Manual entry** (always available, friction-optimized).
+2. **Statement import** — PDF/CSV/Excel parsers behind an adapter registry (Phase 3).
+3. **Daraja STK Push** — only for payments the app itself initiates (Phase 5).
 
-### `npm start`
+## Stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| Layer | Choice |
+|---|---|
+| Frontend | React + Vite (JavaScript) |
+| Backend | Node.js + Express |
+| Database | MongoDB + Mongoose |
+| Auth | Passkeys / WebAuthn (`@simplewebauthn`) |
+| Charts | Recharts |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
+[`shared/`](shared) (enums/constants used by both).
 
-### `npm test`
+## Build status
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+- **Phase 0 — Scaffolding ✅** monorepo, Vite client shell, Express server, Mongo
+  connection, health check, Docker.
+- Phase 1 — Foundation (models, passkey auth, CRUD API) — next.
+- Phases 2–6 — MVP frontend, statement import, bills/loans depth, Daraja, polish.
 
-### `npm run build`
+## Local development
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Prerequisites: **Node ≥ 18** and a local **MongoDB** (or Docker).
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+cp .env.example .env      # then edit — at minimum set JWT_SECRET
+npm install               # installs all workspaces
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+# start a MongoDB if you don't have one:
+#   docker run -d --name finances-mongo -p 27017:27017 mongo:7
 
-### `npm run eject`
+npm run dev               # server on :4000, client on :5173 (proxies /api)
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Open http://localhost:5173 — the shell shows a green "Connected" line once it reaches
+the API. Run the server tests with `npm test`.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Passkeys in dev vs deployment — read this
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+WebAuthn requires a **secure context** and an **`RP_ID` that is a registrable domain, not
+an IP**. Consequences:
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+- **Local dev** works over `http://localhost` (a special-cased secure origin): keep
+  `RP_ID=localhost`, `RP_ORIGIN=http://localhost:5173`.
+- **Deployed**, a raw Tailscale IP (`http://100.x.x.x`) will **not** work. Serve on a
+  stable hostname over HTTPS — the clean path is `tailscale serve` in front of the
+  `client` container, giving you `https://finances.<tailnet>.ts.net`. Set `RP_ID` to that
+  hostname and `RP_ORIGIN` to the `https://` URL.
+- **`RP_ID` is permanent**: changing it invalidates every passkey already registered.
+- **Lockout recovery**: passkey-only + a lost device = no reset. Set `ALLOW_REGISTRATION=true`
+  (or run `npm run enroll -w server`) to register a new device, then set it back to `false`.
 
-## Learn More
+## Deployment (Docker)
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```bash
+cp .env.example .env      # set JWT_SECRET, RP_ID, RP_NAME, RP_ORIGIN for your hostname
+docker compose up -d --build
+# then expose it over your tailnet with HTTPS:
+tailscale serve --bg http://localhost:8080
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+The compose stack runs `mongo`, `server`, and `client` (nginx serving the built SPA and
+reverse-proxying `/api`). Mongo data persists in the `mongo-data` volume.
 
-### Code Splitting
+## What you'll need to supply later
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+- **Phase 3 (import):** a real **M-Pesa statement** (password-protected PDF *or* the
+  emailed Excel/CSV — the structured export is far more reliable) and a **bank statement**
+  (Equity assumed for the first adapter). Set `MPESA_STATEMENT_PASSWORD` for the PDF path.
+- **Phase 5 (Daraja):** create an app at https://developer.safaricom.co.ke and fill
+  `DARAJA_CONSUMER_KEY/SECRET/SHORTCODE/PASSKEY` and a public `DARAJA_CALLBACK_URL`.
+  Start with `DARAJA_ENV=sandbox`.
 
-### Analyzing the Bundle Size
+## Configuration
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+All secrets live in `.env` (never committed). See [`.env.example`](.env.example) for the
+full annotated list.

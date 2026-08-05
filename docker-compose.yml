@@ -1,0 +1,49 @@
+# Full self-hosted stack: mongo + server + client(nginx).
+# Put real secrets in .env (see .env.example). Front this with `tailscale serve`
+# for HTTPS + a stable *.ts.net hostname (required for passkeys).
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    # Not published to the host by default — only the server container needs it.
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/finances
+      CLIENT_ORIGIN: ${RP_ORIGIN}
+      JWT_SECRET: ${JWT_SECRET}
+      SESSION_TTL: ${SESSION_TTL:-7d}
+      RP_ID: ${RP_ID}
+      RP_NAME: ${RP_NAME}
+      RP_ORIGIN: ${RP_ORIGIN}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      DARAJA_ENV: ${DARAJA_ENV:-sandbox}
+      DARAJA_CONSUMER_KEY: ${DARAJA_CONSUMER_KEY:-}
+      DARAJA_CONSUMER_SECRET: ${DARAJA_CONSUMER_SECRET:-}
+      DARAJA_SHORTCODE: ${DARAJA_SHORTCODE:-}
+      DARAJA_PASSKEY: ${DARAJA_PASSKEY:-}
+      DARAJA_CALLBACK_URL: ${DARAJA_CALLBACK_URL:-}
+      MPESA_STATEMENT_PASSWORD: ${MPESA_STATEMENT_PASSWORD:-}
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '8080:80' # Point `tailscale serve` at http://localhost:8080
+
+volumes:
+  mongo-data:
