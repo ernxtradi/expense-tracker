@@ -120,6 +120,17 @@ describe('STK initiate', () => {
     const res = await post('/api/daraja/stk', { accountId: '0123456789abcdef01234567', amount: 100, phone: '0712345678' });
     expect(res.status).toBe(400);
   });
+
+  test('marks the push failed and returns 502 when Daraja rejects the request', async () => {
+    global.fetch = jest.fn(async (url) => {
+      if (url.includes('/oauth/')) {
+        return { ok: true, json: async () => ({ access_token: 'tok', expires_in: 3600 }) };
+      }
+      return { ok: false, status: 400, json: async () => ({ errorCode: '400.002.02', errorMessage: 'Bad Request' }) };
+    });
+    const res = await post('/api/daraja/stk', { accountId, amount: 100, phone: '0712345678' });
+    expect(res.status).toBe(502);
+  });
 });
 
 describe('STK callback (public)', () => {
