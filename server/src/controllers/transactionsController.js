@@ -4,6 +4,7 @@ import { Account } from '../models/Account.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../middleware/errorHandler.js';
 import { toDecimal128, toDecimal, sum } from '../utils/money.js';
+import { rangeStart, rangeEnd } from '../utils/dates.js';
 
 async function assertOwnedAccount(userId, accountId, label = 'account') {
   if (!accountId || !mongoose.isValidObjectId(accountId)) {
@@ -53,8 +54,8 @@ export const listTransactions = asyncHandler(async (req, res) => {
   if (source) filter.source = source;
   if (dateFrom || dateTo) {
     filter.date = {};
-    if (dateFrom) filter.date.$gte = new Date(dateFrom);
-    if (dateTo) filter.date.$lte = new Date(dateTo);
+    if (dateFrom) filter.date.$gte = rangeStart(dateFrom);
+    if (dateTo) filter.date.$lte = rangeEnd(dateTo); // inclusive of the end day
   }
   if (minAmount || maxAmount) {
     filter.amount = {};

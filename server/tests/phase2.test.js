@@ -55,6 +55,21 @@ describe('reports / dashboard', () => {
     expect(res.body.trend).toHaveLength(6);
     expect(res.body.trend.every((p) => 'income' in p && 'expense' in p)).toBe(true);
   });
+
+  test('dateTo filter is inclusive of the whole selected day', async () => {
+    const acc = await makeAccount();
+    // A transaction late on Aug 31 (UTC). A naive `$lte new Date("2026-08-31")`
+    // (UTC midnight) would wrongly exclude it.
+    await post('/api/transactions', {
+      accountId: acc.id,
+      type: 'expense',
+      amount: 42,
+      date: '2026-08-31T22:00:00.000Z',
+    });
+    const res = await get('/api/transactions?dateFrom=2026-08-01&dateTo=2026-08-31');
+    expect(res.body.transactions).toHaveLength(1);
+    expect(res.body.transactions[0].amount).toBe(42);
+  });
 });
 
 describe('bills', () => {
@@ -74,6 +89,18 @@ describe('bills', () => {
     // Balance dropped by the bill amount.
     const balance = (await get(`/api/accounts/${acc.id}`)).body.balance;
     expect(balance).toBe(3000 - 3500);
+  });
+
+  test('a past-due bill reads as overdue even before Phase 4 transitions it', async () => {
+    const acc = await makeAccount();
+    await post('/api/bills', {
+      name: 'Old rent',
+      amount: 100,
+      dueDate: '2020-01-01',
+      accountId: acc.id,
+    });
+    const res = await get('/api/bills');
+    expect(res.body.bills[0].status).toBe('overdue');
   });
 
   test('cannot pay a bill twice', async () => {

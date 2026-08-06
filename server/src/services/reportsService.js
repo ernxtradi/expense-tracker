@@ -8,14 +8,16 @@ import { Category } from '../models/Category.js';
 import { Loan } from '../models/Loan.js';
 import { Bill } from '../models/Bill.js';
 import { toNumber, toDecimal, Decimal } from '../utils/money.js';
+import { rangeStart, rangeEnd } from '../utils/dates.js';
+import { effectiveBillStatus } from '../utils/billStatus.js';
 import { accountsWithBalances } from './balanceService.js';
 
 const oid = (id) => new mongoose.Types.ObjectId(id);
 
 function dateMatch(from, to) {
   const m = {};
-  if (from) m.$gte = new Date(from);
-  if (to) m.$lte = new Date(to);
+  if (from) m.$gte = rangeStart(from);
+  if (to) m.$lte = rangeEnd(to); // inclusive of the selected end day
   return Object.keys(m).length ? m : undefined;
 }
 
@@ -147,7 +149,7 @@ export async function dashboardSummary(userId, { from, to } = {}) {
       name: b.name,
       amount: toNumber(b.amount),
       dueDate: b.dueDate,
-      status: b.status,
+      status: effectiveBillStatus(b.status, b.dueDate),
     })),
   };
 }

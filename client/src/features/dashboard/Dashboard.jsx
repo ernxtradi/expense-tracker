@@ -14,13 +14,15 @@ import {
 import { ReportsAPI } from '../../api/client.js';
 import { useData } from '../../hooks/useData.js';
 import { usePalette } from '../../hooks/usePalette.js';
-import { formatKES, formatDate, formatMonthLabel } from '../../lib/format.js';
+import { formatKES, formatDate, formatMonthLabel, toLocalISODate } from '../../lib/format.js';
 
-// Current month range for the income/expense tiles + category breakdown.
+// Current month range as LOCAL date-only strings (first and last day of the
+// local month). toISOString() would shift these across the UTC boundary and
+// make "This month" span into the neighbouring months.
 function monthRange() {
   const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const from = toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1));
+  const to = toLocalISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   return { from, to };
 }
 

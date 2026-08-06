@@ -33,6 +33,11 @@ const userSchema = new mongoose.Schema(
     credentials: { type: [credentialSchema], default: [] },
     // Transient; cleared after each verify. Not exposed in JSON.
     currentChallenge: { type: String, select: false },
+    // What the pending challenge was issued FOR ('registration'|'authentication').
+    // A registration challenge must never be accepted by the login verify path
+    // or vice-versa — otherwise a login-options call (ungated) could mint a
+    // challenge an attacker replays into register/verify to graft a passkey.
+    challengeType: { type: String, select: false },
   },
   { timestamps: true },
 );

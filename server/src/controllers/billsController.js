@@ -5,12 +5,19 @@ import { Bill } from '../models/Bill.js';
 import { Transaction } from '../models/Transaction.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../middleware/errorHandler.js';
+import { effectiveBillStatus } from '../utils/billStatus.js';
 
 export const listBills = asyncHandler(async (req, res) => {
   const filter = { userId: req.user.id };
   if (req.query.status) filter.status = req.query.status;
   const bills = await Bill.find(filter).sort({ dueDate: 1 });
-  res.json({ bills });
+  // Compute overdue on read (persisted transition lands in Phase 4).
+  const out = bills.map((b) => {
+    const j = b.toJSON();
+    j.status = effectiveBillStatus(j.status, j.dueDate);
+    return j;
+  });
+  res.json({ bills: out });
 });
 
 export const createBill = asyncHandler(async (req, res) => {

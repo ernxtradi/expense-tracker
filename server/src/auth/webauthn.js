@@ -20,6 +20,16 @@ import { seedDefaultCategories } from '../services/seedService.js';
 
 const rp = { id: env.RP_ID, name: env.RP_NAME };
 
+// Whether `email` may (re)register a passkey right now. Bootstrap = nobody has
+// enrolled yet; otherwise it needs an active session for that account or the
+// ALLOW_REGISTRATION recovery flag. Checked at BOTH options and verify time.
+async function registrationAllowed(email, req) {
+  const enrolledCount = await User.countDocuments({ 'credentials.0': { $exists: true } });
+  const isBootstrap = enrolledCount === 0;
+  const loggedIn = req.user && req.user.email === email;
+  return { allowed: isBootstrap || loggedIn || env.ALLOW_REGISTRATION, isBootstrap };
+}
+
 // base64url <-> bytes helpers (Node supports the 'base64url' encoding).
 const toB64Url = (bytes) => Buffer.from(bytes).toString('base64url');
 const fromB64Url = (str) => new Uint8Array(Buffer.from(str, 'base64url'));
@@ -34,15 +44,8 @@ export async function registerOptions(req, res, next) {
 
     let user = await User.findOne({ email });
 
-    // Bootstrap = nobody has actually enrolled a passkey yet. Keyed on real
-    // credentials, not user docs, so an abandoned/typo'd registration (which
-    // leaves a credential-less user) can't permanently disable first-run enroll.
-    const enrolledCount = await User.countDocuments({ 'credentials.0': { $exists: true } });
-    const isBootstrap = enrolledCount === 0;
-    // Otherwise registration (new account OR new device) needs the recovery flag
-    // or an active session for the same account.
-    const loggedIn = req.user && req.user.email === email;
-    if (!isBootstrap && !loggedIn && !env.ALLOW_REGISTRATION) {
+    const { allowed, isBootstrap } = await registrationAllowed(email, req);
+    if (!allowed) {
       throw httpError(403, 'Registration is disabled. Set ALLOW_REGISTRATION=true to enroll.');
     }
 
@@ -68,6 +71,7 @@ export async function registerOptions(req, res, next) {
     });
 
     user.currentChallenge = options.challenge;
+    user.challengeType = 'registration';
     await user.save();
     res.json(options);
   } catch (err) {
@@ -81,8 +85,16 @@ export async function registerVerify(req, res, next) {
     const { response, deviceName } = req.body;
     if (!email || !response) throw httpError(400, 'email and response are required');
 
-    const user = await User.findOne({ email }).select('+currentChallenge');
-    if (!user || !user.currentChallenge) throw httpError(400, 'No pending registration');
+    // Re-check the gate here too: the decision must not be made only at options
+    // time, since a caller could reach verify by another path.
+    const { allowed } = await registrationAllowed(email, req);
+    if (!allowed) throw httpError(403, 'Registration is disabled.');
+
+    const user = await User.findOne({ email }).select('+currentChallenge +challengeType');
+    // Only a challenge issued FOR registration is acceptable here.
+    if (!user || !user.currentChallenge || user.challengeType !== 'registration') {
+      throw httpError(400, 'No pending registration');
+    }
 
     const verification = await verifyRegistrationResponse({
       response,
@@ -104,6 +116,7 @@ export async function registerVerify(req, res, next) {
       deviceName: (deviceName || '').trim() || 'Passkey',
     });
     user.currentChallenge = undefined;
+    user.challengeType = undefined;
     await user.save();
 
     // First device for this user -> seed their default categories.
@@ -140,6 +153,7 @@ export async function loginOptions(req, res, next) {
     });
 
     user.currentChallenge = options.challenge;
+    user.challengeType = 'authentication';
     await user.save();
     // Echo the email so the verify step knows which user to load.
     res.json({ ...options, email: user.email });
@@ -154,8 +168,11 @@ export async function loginVerify(req, res, next) {
     const { response } = req.body;
     if (!email || !response) throw httpError(400, 'email and response are required');
 
-    const user = await User.findOne({ email }).select('+currentChallenge');
-    if (!user || !user.currentChallenge) throw httpError(400, 'No pending login');
+    const user = await User.findOne({ email }).select('+currentChallenge +challengeType');
+    // Only a challenge issued FOR authentication is acceptable here.
+    if (!user || !user.currentChallenge || user.challengeType !== 'authentication') {
+      throw httpError(400, 'No pending login');
+    }
 
     const cred = user.credentials.find((c) => c.credentialID === response.id);
     if (!cred) throw httpError(400, 'Unknown credential');
@@ -178,6 +195,7 @@ export async function loginVerify(req, res, next) {
     cred.counter = verification.authenticationInfo.newCounter;
     cred.lastUsedAt = new Date();
     user.currentChallenge = undefined;
+    user.challengeType = undefined;
     await user.save();
 
     issueSession(res, user.id);

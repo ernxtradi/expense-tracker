@@ -47,6 +47,27 @@ describe('registration options', () => {
       .send({ email: 'owner@example.com', displayName: 'Attacker' });
     expect(res.status).toBe(403);
   });
+
+  test('a login-options challenge cannot be replayed into register/verify', async () => {
+    // Enrolled owner. The login-options endpoint is ungated, so it hands out a
+    // challenge to anyone. That challenge must NOT be usable to graft a new
+    // passkey via register/verify (challenge-type binding + gate re-check).
+    await User.create({
+      email: 'owner@example.com',
+      displayName: 'Owner',
+      isOwner: true,
+      credentials: [{ credentialID: 'abc', publicKey: 'def', counter: 0 }],
+    });
+    const opts = await request(app)
+      .post('/api/auth/login/options')
+      .send({ email: 'owner@example.com' });
+    expect(opts.status).toBe(200); // challenge issued (for authentication)
+
+    const attack = await request(app)
+      .post('/api/auth/register/verify')
+      .send({ email: 'owner@example.com', response: { id: 'x', response: {} } });
+    expect([400, 403]).toContain(attack.status); // never proceeds to graft
+  });
 });
 
 describe('login options', () => {
