@@ -13,3 +13,22 @@ export function rangeEnd(value) {
   if (DATE_ONLY.test(value)) return new Date(`${value}T23:59:59.999Z`);
   return new Date(value); // already a full timestamp
 }
+
+// Add whole months to a date, clamping the day to the target month's length so
+// e.g. Jan 31 + 1 month -> Feb 28/29 rather than spilling into March.
+export function addMonths(date, months) {
+  const d = new Date(date);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, lastDay));
+  return d;
+}
+
+// Whole months between two dates (used to derive a loan term from start/due).
+export function monthsBetween(start, end) {
+  const s = new Date(start);
+  const e = new Date(end);
+  return (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
+}

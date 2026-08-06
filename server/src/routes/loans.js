@@ -7,6 +7,7 @@ import {
   updateLoan,
   deleteLoan,
   addRepayment,
+  regenerateSchedule,
 } from '../controllers/loansController.js';
 
 const router = Router();
@@ -18,5 +19,6 @@ router.get('/:id', getLoan);
 router.patch('/:id', updateLoan);
 router.delete('/:id', deleteLoan);
 router.post('/:id/repayments', addRepayment);
+router.post('/:id/schedule', regenerateSchedule);
 
 export default router;

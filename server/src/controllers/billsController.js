@@ -6,8 +6,10 @@ import { Transaction } from '../models/Transaction.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../middleware/errorHandler.js';
 import { effectiveBillStatus } from '../utils/billStatus.js';
+import { rollForwardIfRecurring, refreshBillStatuses } from '../services/billService.js';
 
 export const listBills = asyncHandler(async (req, res) => {
+  await refreshBillStatuses(req.user.id); // persist overdue before listing
   const filter = { userId: req.user.id };
   if (req.query.status) filter.status = req.query.status;
   const bills = await Bill.find(filter).sort({ dueDate: 1 });
@@ -66,7 +68,12 @@ export const payBill = asyncHandler(async (req, res) => {
     });
     bill.linkedTransactionId = txn.id;
   }
-  bill.status = 'paid';
+  // Recurring bills roll forward to their next occurrence; one-off bills settle.
+  if (bill.frequency === 'once') {
+    bill.status = 'paid';
+  } else {
+    rollForwardIfRecurring(bill);
+  }
   await bill.save();
   res.json({ bill, transaction: txn });
 });

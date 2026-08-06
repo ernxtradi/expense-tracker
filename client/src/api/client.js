@@ -91,6 +91,14 @@ export const LoansAPI = {
   update: (id, body) => api.patch(`/api/loans/${id}`, body),
   remove: (id) => api.del(`/api/loans/${id}`),
   addRepayment: (id, body) => api.post(`/api/loans/${id}/repayments`, body),
+  regenerateSchedule: (id, body) => api.post(`/api/loans/${id}/schedule`, body),
+};
+
+export const RecurringAPI = {
+  list: () => api.get('/api/recurring'),
+  create: (body) => api.post('/api/recurring', body),
+  update: (id, body) => api.patch(`/api/recurring/${id}`, body),
+  remove: (id) => api.del(`/api/recurring/${id}`),
 };
 
 export const ImportsAPI = {

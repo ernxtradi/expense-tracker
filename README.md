@@ -44,7 +44,12 @@ Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
   **Built against synthetic samples matching the assumed formats** — send a real
   M-Pesa Excel/CSV and Equity statement to confirm/adjust the column mappings.
   PDF import is deliberately deferred (see below).
-- Phases 4–6 — bills/loans depth, Daraja, polish.
+- **Phase 4 — Bills & loans depth ✅** loan amortization (flat + reducing, schedule
+  view), recurring bill roll-forward on pay, persisted overdue transitions,
+  recurring-income templates materialized on read + a daily tick, and in-app
+  reminders on the dashboard. 53 server tests; amortization + recurring
+  materialization verified against real MongoDB.
+- Phases 5–6 — Daraja, polish.
 
 ## Local development
 

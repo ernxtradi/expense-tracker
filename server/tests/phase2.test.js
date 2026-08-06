@@ -76,7 +76,7 @@ describe('bills', () => {
   test('create then pay logs a linked expense and marks paid', async () => {
     const acc = await makeAccount({ openingBalance: 3000 });
     const bill = (
-      await post('/api/bills', { name: 'Zuku Internet', amount: 3500, dueDate: new Date(), accountId: acc.id })
+      await post('/api/bills', { name: 'Zuku Internet', amount: 3500, dueDate: new Date(), frequency: 'once', accountId: acc.id })
     ).body;
     expect(bill.status).toBe('upcoming');
 
@@ -105,7 +105,7 @@ describe('bills', () => {
 
   test('cannot pay a bill twice', async () => {
     const acc = await makeAccount();
-    const bill = (await post('/api/bills', { name: 'Rent', amount: 100, dueDate: new Date(), accountId: acc.id })).body;
+    const bill = (await post('/api/bills', { name: 'Rent', amount: 100, dueDate: new Date(), frequency: 'once', accountId: acc.id })).body;
     await post(`/api/bills/${bill.id}/pay`, {});
     const again = await post(`/api/bills/${bill.id}/pay`, {});
     expect(again.status).toBe(409);

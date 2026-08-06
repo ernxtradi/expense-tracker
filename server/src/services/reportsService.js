@@ -10,6 +10,7 @@ import { Bill } from '../models/Bill.js';
 import { toNumber, toDecimal, Decimal } from '../utils/money.js';
 import { rangeStart, rangeEnd } from '../utils/dates.js';
 import { effectiveBillStatus } from '../utils/billStatus.js';
+import { dueReminders } from './billService.js';
 import { accountsWithBalances } from './balanceService.js';
 
 const oid = (id) => new mongoose.Types.ObjectId(id);
@@ -127,6 +128,8 @@ export async function dashboardSummary(userId, { from, to } = {}) {
         .lean(),
     ]);
 
+  const reminders = await dueReminders(userId);
+
   let owedByMe = new Decimal(0);
   let owedToMe = new Decimal(0);
   for (const l of loans) {
@@ -144,6 +147,7 @@ export async function dashboardSummary(userId, { from, to } = {}) {
     expenseByCategory,
     trend,
     loans: { owedByMe: owedByMe.toNumber(), owedToMe: owedToMe.toNumber(), count: loans.length },
+    reminders,
     upcomingBills: upcomingBills.map((b) => ({
       id: b._id.toString(),
       name: b.name,

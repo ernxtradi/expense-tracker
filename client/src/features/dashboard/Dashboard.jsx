@@ -61,6 +61,21 @@ export default function Dashboard() {
         <span className="muted">This month</span>
       </div>
 
+      {data.reminders?.length > 0 && (
+        <div className="reminders-banner">
+          <strong>Reminders</strong>
+          <ul>
+            {data.reminders.map((r) => (
+              <li key={r.id} className={r.status === 'overdue' ? 'neg' : ''}>
+                {r.status === 'overdue'
+                  ? `Overdue: ${r.name} (${formatKES(r.amount)}) — was due ${formatDate(r.dueDate)}`
+                  : `${r.name} (${formatKES(r.amount)}) due ${r.daysUntil <= 0 ? 'today' : `in ${r.daysUntil}d`}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="stat-row">
         <Stat label="Cash position" value={formatKES(data.totalCash)} tone={data.totalCash < 0 ? 'neg' : ''} />
         <Stat label="Income (mo.)" value={formatKES(data.income)} tone="pos" />

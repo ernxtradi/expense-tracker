@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LOAN_SOURCES, LOAN_DIRECTIONS, LOAN_INTEREST_TYPES } from '@finances/shared';
 import { AccountsAPI, LoansAPI } from '../../api/client.js';
 import { useData } from '../../hooks/useData.js';
@@ -98,11 +98,106 @@ function RepayModal({ loan, accounts, onClose, onDone }) {
   );
 }
 
+function ScheduleModal({ loan, onClose, onDone }) {
+  const [detail, setDetail] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    LoansAPI.get(loan.id).then(setDetail).catch((e) => setError(e.message));
+  }, [loan.id]);
+
+  async function generate(e) {
+    e.preventDefault();
+    setError('');
+    const form = new FormData(e.target);
+    try {
+      const updated = await LoansAPI.regenerateSchedule(loan.id, {
+        termMonths: Number(form.get('termMonths')),
+        interestRate: Number(form.get('interestRate')),
+        interestType: form.get('interestType'),
+      });
+      setDetail(updated);
+      onDone();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const schedule = detail?.schedule || [];
+  const totals = detail?.scheduleTotals;
+
+  return (
+    <Modal title={`Schedule — ${loan.counterparty}`} onClose={onClose} wide>
+      {error && <p className="err-box">{error}</p>}
+      <form onSubmit={generate} className="schedule-gen">
+        <label>
+          Term (months)
+          <input name="termMonths" type="number" defaultValue={loan.termMonths || 12} min="1" />
+        </label>
+        <label>
+          Interest % p.a.
+          <input name="interestRate" type="number" step="0.1" defaultValue={loan.interestRate || 0} />
+        </label>
+        <label>
+          Type
+          <select name="interestType" defaultValue={loan.interestType || 'reducing'}>
+            <option value="reducing">reducing</option>
+            <option value="flat">flat</option>
+          </select>
+        </label>
+        <button className="btn-primary" type="submit">
+          {schedule.length ? 'Regenerate' : 'Generate'}
+        </button>
+      </form>
+
+      {totals && (
+        <p className="muted">
+          Principal {formatKES(totals.principal)} · Interest {formatKES(totals.interest)} · Total{' '}
+          <strong>{formatKES(totals.total)}</strong>
+        </p>
+      )}
+
+      {schedule.length > 0 ? (
+        <div className="schedule-scroll">
+          <table className="txn-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Due</th>
+                <th className="right">Principal</th>
+                <th className="right">Interest</th>
+                <th className="right">Payment</th>
+                <th>Paid</th>
+              </tr>
+            </thead>
+            <tbody>
+              {schedule.map((s, i) => (
+                <tr key={i}>
+                  <td>{i + 1}</td>
+                  <td>{formatDate(s.dueDate)}</td>
+                  <td className="right">{formatKES(s.principalPortion)}</td>
+                  <td className="right">{formatKES(s.interestPortion)}</td>
+                  <td className="right">{formatKES(s.amount)}</td>
+                  <td>{s.paid ? '✓' : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="muted">
+          No schedule yet. Set a term and interest above to generate an amortization plan.
+        </p>
+      )}
+    </Modal>
+  );
+}
+
 export default function Loans() {
   const meta = useData(() => AccountsAPI.list().then((a) => a.accounts), []);
   const { data, loading, error, reload } = useData(() => LoansAPI.list());
   const [editing, setEditing] = useState(null);
   const [repaying, setRepaying] = useState(null);
+  const [scheduling, setScheduling] = useState(null);
   const [formError, setFormError] = useState('');
   const accounts = meta.data || [];
 
@@ -170,6 +265,9 @@ export default function Loans() {
                       Repay
                     </button>
                   )}
+                  <button className="link-btn" onClick={() => setScheduling(l)}>
+                    Schedule
+                  </button>
                   <button className="link-btn" onClick={() => setEditing({ ...l, startDate: l.startDate?.slice(0, 10), dueDate: l.dueDate?.slice(0, 10) || '' })}>
                     Edit
                   </button>
@@ -217,6 +315,10 @@ export default function Loans() {
             reload();
           }}
         />
+      )}
+
+      {scheduling && (
+        <ScheduleModal loan={scheduling} onClose={() => setScheduling(null)} onDone={reload} />
       )}
 
       {editing && (

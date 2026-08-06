@@ -7,6 +7,11 @@ import { Transaction } from '../models/Transaction.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../middleware/errorHandler.js';
 import { toDecimal, subtract, sum } from '../utils/money.js';
+import {
+  generateSchedule,
+  scheduleTotals,
+  applyRepaymentsToSchedule,
+} from '../services/loanService.js';
 
 export const listLoans = asyncHandler(async (req, res) => {
   const filter = { userId: req.user.id };
@@ -19,7 +24,7 @@ export const listLoans = asyncHandler(async (req, res) => {
 export const getLoan = asyncHandler(async (req, res) => {
   const loan = await Loan.findOne({ _id: req.params.id, userId: req.user.id });
   if (!loan) throw httpError(404, 'Loan not found');
-  res.json(loan);
+  res.json({ ...loan.toJSON(), scheduleTotals: scheduleTotals(loan.schedule || []) });
 });
 
 export const createLoan = asyncHandler(async (req, res) => {
@@ -29,7 +34,30 @@ export const createLoan = asyncHandler(async (req, res) => {
   // Outstanding starts at the full principal.
   doc.outstandingBalance = req.body.principal;
   const loan = await Loan.create(doc);
+  // Auto-generate an amortization schedule when a term is derivable.
+  const schedule = generateSchedule(loan);
+  if (schedule.length) {
+    loan.schedule = schedule;
+    await loan.save();
+  }
   res.status(201).json(loan);
+});
+
+// Regenerate the amortization schedule, optionally updating the terms first.
+export const regenerateSchedule = asyncHandler(async (req, res) => {
+  const loan = await Loan.findOne({ _id: req.params.id, userId: req.user.id });
+  if (!loan) throw httpError(404, 'Loan not found');
+  for (const key of ['interestRate', 'interestType', 'termMonths', 'dueDate', 'startDate']) {
+    if (key in req.body) loan[key] = req.body[key];
+  }
+  const schedule = generateSchedule(loan);
+  if (!schedule.length) {
+    throw httpError(400, 'Cannot build a schedule without a term (set termMonths or a dueDate).');
+  }
+  loan.schedule = schedule;
+  applyRepaymentsToSchedule(loan);
+  await loan.save();
+  res.json({ ...loan.toJSON(), scheduleTotals: scheduleTotals(loan.schedule) });
 });
 
 export const updateLoan = asyncHandler(async (req, res) => {
@@ -76,6 +104,7 @@ export const addRepayment = asyncHandler(async (req, res) => {
   const outstanding = subtract(loan.principal, repaid);
   loan.outstandingBalance = outstanding.toString();
   if (outstanding.lte(0)) loan.status = 'paid';
+  applyRepaymentsToSchedule(loan); // reflect progress on the schedule view
   await loan.save();
 
   res.status(201).json({ loan, transaction: txn });

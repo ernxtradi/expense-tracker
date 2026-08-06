@@ -601,6 +601,33 @@ label select {
   margin-bottom: 1.75rem;
 }
 
+/* ---- Reminders + schedule ---- */
+.reminders-banner {
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1rem;
+}
+.reminders-banner ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+.reminders-banner li {
+  margin: 0.15rem 0;
+}
+.schedule-gen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+.schedule-scroll {
+  max-height: 45vh;
+  overflow: auto;
+}
+
 /* ---- Import ---- */
 .import-form {
   display: flex;
