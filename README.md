@@ -30,8 +30,15 @@ Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
   connection, health check. Docker/compose files are present but **not yet
   build-tested** (no Docker in the dev environment) — verify `docker compose build`
   on your target host.
-- Phase 1 — Foundation (models, passkey auth, CRUD API) — next.
-- Phases 2–6 — MVP frontend, statement import, bills/loans depth, Daraja, polish.
+- **Phase 1 — Foundation ✅** 9 Mongoose models, passkey auth, CRUD API, derived
+  balances, 26 server tests.
+- **Phase 2 — Manual tracking MVP ✅** React app (passkey login, dashboard with
+  charts, transactions + quick-add + splits, accounts, bills, loans, categories),
+  plus dashboard/bills/loans API endpoints. 32 server tests; full API chain
+  verified against real MongoDB. **Live passkey ceremony not yet exercised in a
+  browser** (Chrome extension wasn't available) — the SimpleWebAuthn v13 client
+  and server API shapes were verified statically against the installed packages.
+- Phases 3–6 — statement import, bills/loans depth, Daraja, polish.
 
 ## Local development
 

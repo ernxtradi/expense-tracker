@@ -1,38 +1,34 @@
-import { useEffect, useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import { useAuth } from './auth/AuthContext.jsx';
+import LoginPage from './auth/LoginPage.jsx';
+import Layout from './components/Layout.jsx';
+import Dashboard from './features/dashboard/Dashboard.jsx';
+import Transactions from './features/transactions/Transactions.jsx';
+import Accounts from './features/accounts/Accounts.jsx';
+import Bills from './features/bills/Bills.jsx';
+import Loans from './features/loans/Loans.jsx';
+import Categories from './features/categories/Categories.jsx';
 
-// Phase 0 shell: confirms the client renders and can reach the API through the
-// Vite proxy. Real routing/layout arrives in Phase 2.
 export default function App() {
-  const [health, setHealth] = useState({ state: 'loading' });
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data) => setHealth({ state: 'ok', data }))
-      .catch((err) => setHealth({ state: 'error', message: err.message }));
-  }, []);
+  if (loading) {
+    return <div className="splash">Loading…</div>;
+  }
+  if (!user) {
+    return <LoginPage />;
+  }
 
   return (
-    <main className="shell">
-      <h1>Finances</h1>
-      <p className="tagline">Personal money tracker — M-Pesa, banks, cash.</p>
-
-      <section className="card">
-        <h2>API status</h2>
-        {health.state === 'loading' && <p>Checking…</p>}
-        {health.state === 'ok' && (
-          <p className="ok">
-            Connected — {health.data.service} @ {new Date(health.data.time).toLocaleTimeString()}
-          </p>
-        )}
-        {health.state === 'error' && (
-          <p className="err">
-            Cannot reach API ({health.message}). Is the server running on port 4000?
-          </p>
-        )}
-      </section>
-
-      <p className="phase">Phase 0 scaffold. Foundation (auth, models, API) is next.</p>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="transactions" element={<Transactions />} />
+        <Route path="accounts" element={<Accounts />} />
+        <Route path="bills" element={<Bills />} />
+        <Route path="loans" element={<Loans />} />
+        <Route path="categories" element={<Categories />} />
+      </Route>
+    </Routes>
   );
 }

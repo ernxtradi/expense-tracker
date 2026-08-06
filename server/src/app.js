@@ -11,6 +11,9 @@ import authRouter from './routes/auth.js';
 import accountsRouter from './routes/accounts.js';
 import categoriesRouter from './routes/categories.js';
 import transactionsRouter from './routes/transactions.js';
+import billsRouter from './routes/bills.js';
+import loansRouter from './routes/loans.js';
+import reportsRouter from './routes/reports.js';
 
 export function createApp() {
   const app = express();
@@ -35,6 +38,9 @@ export function createApp() {
   app.use('/api/accounts', accountsRouter);
   app.use('/api/categories', categoriesRouter);
   app.use('/api/transactions', transactionsRouter);
+  app.use('/api/bills', billsRouter);
+  app.use('/api/loans', loansRouter);
+  app.use('/api/reports', reportsRouter);
 
   app.use('/api', notFound);
   app.use(errorHandler);
