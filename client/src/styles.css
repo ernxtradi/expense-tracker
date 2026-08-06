@@ -601,6 +601,31 @@ label select {
   margin-bottom: 1.75rem;
 }
 
+/* ---- M-Pesa STK ---- */
+.stk-status {
+  text-align: center;
+  padding: 1rem 0;
+}
+.ok-big {
+  color: var(--pos);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  margin: 0 auto 0.75rem;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---- Reminders + schedule ---- */
 .reminders-banner {
   background: color-mix(in srgb, var(--accent) 8%, var(--card));

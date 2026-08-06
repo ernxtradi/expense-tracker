@@ -49,7 +49,12 @@ Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
   recurring-income templates materialized on read + a daily tick, and in-app
   reminders on the dashboard. 53 server tests; amortization + recurring
   materialization verified against real MongoDB.
-- Phases 5–6 — Daraja, polish.
+- **Phase 5 — Daraja STK Push ✅** initiate M-Pesa payments (Lipa na M-Pesa
+  Online) from the app, OAuth token caching, and a public callback endpoint that
+  writes a deduped expense (and settles a linked bill). 66 server tests (Daraja
+  flow covered with a stubbed HTTP client). **Needs your Daraja sandbox keys**
+  in `.env` and a public callback URL to run live.
+- Phase 6 — polish (auto-categorization rules, exports).
 
 ## Local development
 

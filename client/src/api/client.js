@@ -119,6 +119,12 @@ export const ImportsAPI = {
   },
 };
 
+export const DarajaAPI = {
+  status: () => api.get('/api/daraja/status'),
+  initiate: (body) => api.post('/api/daraja/stk', body),
+  getPush: (id) => api.get(`/api/daraja/stk/${id}`),
+};
+
 export const ReportsAPI = {
   dashboard: (params) => api.get('/api/reports/dashboard', params),
   byCategory: (params) => api.get('/api/reports/by-category', params),

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { FREQUENCIES } from '@finances/shared';
-import { AccountsAPI, CategoriesAPI, BillsAPI } from '../../api/client.js';
+import { AccountsAPI, CategoriesAPI, BillsAPI, DarajaAPI } from '../../api/client.js';
 import { useData } from '../../hooks/useData.js';
 import { formatKES, formatDate, todayISO } from '../../lib/format.js';
 import Modal from '../../components/Modal.jsx';
+import StkPayModal from '../daraja/StkPayModal.jsx';
 
 const EMPTY = {
   name: '',
@@ -18,18 +19,19 @@ const EMPTY = {
 export default function Bills() {
   const meta = useData(
     () =>
-      Promise.all([AccountsAPI.list(), CategoriesAPI.list('expense')]).then(([a, c]) => ({
-        accounts: a.accounts,
-        categories: c.categories,
-      })),
+      Promise.all([AccountsAPI.list(), CategoriesAPI.list('expense'), DarajaAPI.status()]).then(
+        ([a, c, d]) => ({ accounts: a.accounts, categories: c.categories, mpesa: d.configured }),
+      ),
     [],
   );
   const { data, loading, error, reload } = useData(() => BillsAPI.list());
   const [editing, setEditing] = useState(null);
+  const [stkBill, setStkBill] = useState(null);
   const [formError, setFormError] = useState('');
 
   const accounts = meta.data?.accounts || [];
   const categories = meta.data?.categories || [];
+  const mpesaConfigured = meta.data?.mpesa;
   const accName = (id) => accounts.find((a) => a.id === id)?.name || '—';
 
   async function save(e) {
@@ -106,7 +108,12 @@ export default function Bills() {
               <td className="right nowrap">
                 {b.status !== 'paid' && (
                   <button className="link-btn" onClick={() => pay(b)}>
-                    Pay
+                    Record paid
+                  </button>
+                )}
+                {b.status !== 'paid' && mpesaConfigured && b.accountId && (
+                  <button className="link-btn" onClick={() => setStkBill(b)}>
+                    M-Pesa
                   </button>
                 )}
                 <button className="link-btn" onClick={() => setEditing({ ...b, dueDate: b.dueDate?.slice(0, 10) })}>
@@ -127,6 +134,21 @@ export default function Bills() {
           )}
         </tbody>
       </table>
+
+      {stkBill && (
+        <StkPayModal
+          amount={stkBill.amount}
+          accountId={stkBill.accountId}
+          billId={stkBill.id}
+          reference={stkBill.name}
+          description={`Bill: ${stkBill.name}`}
+          onClose={() => setStkBill(null)}
+          onSuccess={() => {
+            setStkBill(null);
+            reload();
+          }}
+        />
+      )}
 
       {editing && (
         <Modal title={editing.id ? 'Edit bill' : 'Add bill'} onClose={() => setEditing(null)}>
