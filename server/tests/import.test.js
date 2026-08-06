@@ -141,6 +141,18 @@ describe('guards', () => {
     expect(res.status).toBe(400);
   });
 
+  test('rejects an account that is not the user\'s', async () => {
+    const foreign = '0123456789abcdef01234567';
+    const res = await request(app)
+      .post('/api/imports')
+      .set('Cookie', cookie)
+      .field('source', 'mpesa')
+      .field('accountId', foreign)
+      .attach('file', Buffer.from(MPESA_CSV), { filename: 'm.csv', contentType: 'text/csv' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Unknown account/);
+  });
+
   test('lists available sources', async () => {
     const res = await get('/api/imports/sources');
     expect(res.body.sources.map((s) => s.key)).toEqual(expect.arrayContaining(['mpesa', 'equity']));

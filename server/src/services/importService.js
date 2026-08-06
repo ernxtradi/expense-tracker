@@ -5,8 +5,10 @@
 // Transactions (deduped by externalRef).
 import ExcelJS from 'exceljs';
 import { parse as parseCsv } from 'csv-parse/sync';
+import mongoose from 'mongoose';
 import { ImportBatch } from '../models/ImportBatch.js';
 import { Transaction } from '../models/Transaction.js';
+import { Account } from '../models/Account.js';
 import { getAdapter, PDF_NOT_SUPPORTED } from '../importers/registry.js';
 import { buildProposer } from './categorize.js';
 import { httpError } from '../middleware/errorHandler.js';
@@ -74,6 +76,11 @@ async function readRecords(buffer, fileName) {
 export async function createImportBatch(userId, { source, accountId, buffer, fileName }) {
   const adapter = getAdapter(source);
   if (!adapter) throw httpError(400, `Unknown statement source: ${source}`);
+
+  // The target account must belong to the user — don't trust the request body.
+  if (!mongoose.isValidObjectId(accountId) || !(await Account.exists({ _id: accountId, userId }))) {
+    throw httpError(400, 'Unknown account');
+  }
 
   const records = await readRecords(buffer, fileName);
   const parsed = adapter.parseRows(records);
