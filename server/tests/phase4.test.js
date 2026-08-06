@@ -128,7 +128,9 @@ describe('recurring bills + overdue', () => {
     const acc = await makeAccount();
     await post('/api/bills', { name: 'Soon', amount: 50, dueDate: new Date().toISOString(), accountId: acc.id, reminderDaysBefore: 3 });
     const res = await get('/api/reports/reminders');
-    expect(res.body.reminders.some((r) => r.name === 'Soon')).toBe(true);
+    const soon = res.body.reminders.find((r) => r.name === 'Soon');
+    expect(soon).toBeTruthy();
+    expect(soon.amount).toBe(50); // regression: was NaN via Number(Decimal128)
   });
 });
 
@@ -147,5 +149,21 @@ describe('recurring income', () => {
     const income = await get('/api/transactions?type=income');
     expect(income.body.transactions.length).toBeGreaterThanOrEqual(2);
     expect(income.body.transactions.every((t) => t.amount === 50000)).toBe(true);
+  });
+
+  test('re-running maintenance does not duplicate materialized income', async () => {
+    const acc = await makeAccount();
+    await post('/api/recurring', {
+      name: 'Salary',
+      accountId: acc.id,
+      amount: 50000,
+      frequency: 'monthly',
+      nextRunDate: addMonths(new Date(), -2).toISOString(),
+    });
+    await get('/api/reports/dashboard');
+    const first = (await get('/api/transactions?type=income')).body.total;
+    await get('/api/reports/dashboard'); // second maintenance pass
+    const second = (await get('/api/transactions?type=income')).body.total;
+    expect(second).toBe(first); // idempotent — no duplicate salary
   });
 });

@@ -1,6 +1,7 @@
 // Bill lifecycle: overdue transitions, recurrence roll-forward, and reminders.
 import { Bill } from '../models/Bill.js';
 import { addMonths } from '../utils/dates.js';
+import { toNumber } from '../utils/money.js';
 
 // The next occurrence of a recurring bill after `from`.
 export function nextOccurrence(from, frequency) {
@@ -55,7 +56,7 @@ export async function dueReminders(userId, now = new Date()) {
       reminders.push({
         id: b._id.toString(),
         name: b.name,
-        amount: Number(b.amount),
+        amount: toNumber(b.amount), // Decimal128 -> number (Number() would be NaN)
         dueDate: b.dueDate,
         daysUntil,
         status: isOverdue ? 'overdue' : 'upcoming',
