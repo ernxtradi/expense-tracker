@@ -113,6 +113,14 @@ export default function Transactions() {
             Clear
           </button>
         )}
+        <a
+          className="btn-ghost export-btn"
+          href={`/api/export/transactions.csv?${new URLSearchParams(
+            Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+          ).toString()}`}
+        >
+          Export CSV
+        </a>
       </div>
 
       {txns.loading && <p>Loading…</p>}

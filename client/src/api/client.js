@@ -106,6 +106,7 @@ export const ImportsAPI = {
   getBatch: (id) => api.get(`/api/imports/${id}`),
   commit: (id, decisions) => api.post(`/api/imports/${id}/commit`, { decisions }),
   discard: (id) => api.del(`/api/imports/${id}`),
+  uploadSms: (body) => api.post('/api/imports/sms', body),
   // Multipart upload — the JSON wrapper can't send a file.
   upload: async ({ file, source, accountId }) => {
     const form = new FormData();
@@ -117,6 +118,14 @@ export const ImportsAPI = {
     if (!res.ok) throw new Error((data && data.error) || 'Upload failed');
     return data;
   },
+};
+
+export const RulesAPI = {
+  list: () => api.get('/api/rules'),
+  create: (body) => api.post('/api/rules', body),
+  update: (id, body) => api.patch(`/api/rules/${id}`, body),
+  remove: (id) => api.del(`/api/rules/${id}`),
+  apply: () => api.post('/api/rules/apply', {}),
 };
 
 export const DarajaAPI = {

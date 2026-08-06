@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CategoriesAPI } from '../../api/client.js';
+import { CategoriesAPI, RulesAPI } from '../../api/client.js';
 import { useData } from '../../hooks/useData.js';
 
 function CategoryColumn({ title, type, items, onAdd, onDelete }) {
@@ -34,6 +34,77 @@ function CategoryColumn({ title, type, items, onAdd, onDelete }) {
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`New ${type} category`} />
         <button className="btn-primary" type="submit">
           Add
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function RulesSection({ categories }) {
+  const { data, reload } = useData(() => RulesAPI.list());
+  const [pattern, setPattern] = useState('');
+  const [matchType, setMatchType] = useState('contains');
+  const [categoryId, setCategoryId] = useState('');
+  const [applyMsg, setApplyMsg] = useState('');
+  const rules = data?.rules || [];
+  const catName = (id) => categories.find((c) => c.id === id)?.name || '—';
+
+  async function add(e) {
+    e.preventDefault();
+    if (!pattern.trim() || !categoryId) return;
+    await RulesAPI.create({ pattern: pattern.trim(), matchType, categoryId });
+    setPattern('');
+    setCategoryId('');
+    reload();
+  }
+  async function apply() {
+    const res = await RulesAPI.apply();
+    setApplyMsg(`Categorized ${res.updated} of ${res.scanned} uncategorized transactions.`);
+  }
+
+  return (
+    <div className="rules-section">
+      <div className="page-head">
+        <h2>Auto-categorization rules</h2>
+        <button className="btn-ghost" onClick={apply}>
+          Apply to existing
+        </button>
+      </div>
+      {applyMsg && <p className="total-banner">{applyMsg}</p>}
+      <p className="muted small">
+        When a transaction&apos;s merchant/note matches, it&apos;s auto-assigned this category
+        (on import and via &quot;Apply&quot;). Built-in keywords (KPLC, airtime, Naivas…) also apply.
+      </p>
+
+      <ul className="cat-list">
+        {rules.map((r) => (
+          <li key={r.id}>
+            <code>{r.matchType === 'regex' ? `/${r.pattern}/` : r.pattern}</code>
+            <span className="cat-name">→ {catName(r.categoryId)}</span>
+            <button className="link-btn danger" onClick={() => RulesAPI.remove(r.id).then(reload)}>
+              ×
+            </button>
+          </li>
+        ))}
+        {rules.length === 0 && <li className="muted">No custom rules yet.</li>}
+      </ul>
+
+      <form onSubmit={add} className="rule-add">
+        <select value={matchType} onChange={(e) => setMatchType(e.target.value)}>
+          <option value="contains">contains</option>
+          <option value="regex">regex</option>
+        </select>
+        <input value={pattern} onChange={(e) => setPattern(e.target.value)} placeholder="text to match (e.g. zuku)" />
+        <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">Category…</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} ({c.type})
+            </option>
+          ))}
+        </select>
+        <button className="btn-primary" type="submit">
+          Add rule
         </button>
       </form>
     </div>
@@ -80,6 +151,7 @@ export default function Categories() {
           onDelete={del}
         />
       </div>
+      {categories.length > 0 && <RulesSection categories={categories} />}
     </div>
   );
 }

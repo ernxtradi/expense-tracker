@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ResponsiveContainer,
   PieChart,
@@ -16,15 +17,30 @@ import { useData } from '../../hooks/useData.js';
 import { usePalette } from '../../hooks/usePalette.js';
 import { formatKES, formatDate, formatMonthLabel, toLocalISODate } from '../../lib/format.js';
 
-// Current month range as LOCAL date-only strings (first and last day of the
-// local month). toISOString() would shift these across the UTC boundary and
-// make "This month" span into the neighbouring months.
-function monthRange() {
+// Period ranges as LOCAL date-only strings (toISOString() would shift them
+// across the UTC boundary into neighbouring months).
+function periodRange(period) {
   const now = new Date();
-  const from = toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1));
-  const to = toLocalISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-  return { from, to };
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  if (period === 'lastMonth') {
+    return {
+      from: toLocalISODate(new Date(y, m - 1, 1)),
+      to: toLocalISODate(new Date(y, m, 0)),
+      label: 'Last month',
+    };
+  }
+  if (period === 'year') {
+    return { from: toLocalISODate(new Date(y, 0, 1)), to: toLocalISODate(new Date(y, 11, 31)), label: 'This year' };
+  }
+  return { from: toLocalISODate(new Date(y, m, 1)), to: toLocalISODate(new Date(y, m + 1, 0)), label: 'This month' };
 }
+
+const PERIODS = [
+  ['month', 'This month'],
+  ['lastMonth', 'Last month'],
+  ['year', 'This year'],
+];
 
 function Stat({ label, value, tone }) {
   return (
@@ -44,7 +60,8 @@ const compactKES = (n) => {
 
 export default function Dashboard() {
   const pal = usePalette();
-  const { from, to } = monthRange();
+  const [period, setPeriod] = useState('month');
+  const { from, to } = periodRange(period);
   const { data, loading, error } = useData(() => ReportsAPI.dashboard({ from, to }), [from, to]);
 
   if (loading) return <p>Loading…</p>;
@@ -58,7 +75,13 @@ export default function Dashboard() {
     <div>
       <div className="page-head">
         <h1>Dashboard</h1>
-        <span className="muted">This month</span>
+        <div className="type-toggle">
+          {PERIODS.map(([key, label]) => (
+            <button key={key} className={period === key ? 'active' : ''} onClick={() => setPeriod(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {data.reminders?.length > 0 && (
@@ -78,9 +101,9 @@ export default function Dashboard() {
 
       <div className="stat-row">
         <Stat label="Cash position" value={formatKES(data.totalCash)} tone={data.totalCash < 0 ? 'neg' : ''} />
-        <Stat label="Income (mo.)" value={formatKES(data.income)} tone="pos" />
-        <Stat label="Expense (mo.)" value={formatKES(data.expense)} tone="neg" />
-        <Stat label="Net (mo.)" value={formatKES(data.net, { sign: true })} tone={data.net < 0 ? 'neg' : 'pos'} />
+        <Stat label="Income" value={formatKES(data.income)} tone="pos" />
+        <Stat label="Expense" value={formatKES(data.expense)} tone="neg" />
+        <Stat label="Net" value={formatKES(data.net, { sign: true })} tone={data.net < 0 ? 'neg' : 'pos'} />
       </div>
 
       <div className="stat-row">
@@ -119,7 +142,7 @@ export default function Dashboard() {
         </div>
 
         <div className="panel">
-          <h2>Spending by category (mo.)</h2>
+          <h2>Spending by category</h2>
           {cats.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>

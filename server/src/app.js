@@ -17,6 +17,8 @@ import reportsRouter from './routes/reports.js';
 import importsRouter from './routes/imports.js';
 import recurringRouter from './routes/recurring.js';
 import darajaRouter from './routes/daraja.js';
+import rulesRouter from './routes/rules.js';
+import exportRouter from './routes/export.js';
 
 export function createApp() {
   const app = express();
@@ -47,6 +49,8 @@ export function createApp() {
   app.use('/api/imports', importsRouter);
   app.use('/api/recurring', recurringRouter);
   app.use('/api/daraja', darajaRouter);
+  app.use('/api/rules', rulesRouter);
+  app.use('/api/export', exportRouter);
 
   app.use('/api', notFound);
   app.use(errorHandler);

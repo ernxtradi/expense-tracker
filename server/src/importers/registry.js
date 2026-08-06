@@ -16,9 +16,13 @@ export function getAdapter(key) {
   return adapters.get(key) || null;
 }
 
-// For the import UI's source picker.
+// For the import UI's source picker. File adapters plus the text-paste SMS
+// source (handled by a different endpoint — flagged with `text: true`).
 export function listAdapters() {
-  return [...adapters.values()].map((a) => ({ key: a.key, label: a.label }));
+  return [
+    ...[...adapters.values()].map((a) => ({ key: a.key, label: a.label, text: false })),
+    { key: 'mpesa-sms', label: 'M-Pesa SMS (paste text)', text: true },
+  ];
 }
 
 // PDF handling is intentionally not wired yet: the M-Pesa PDF is password-

@@ -601,6 +601,41 @@ label select {
   margin-bottom: 1.75rem;
 }
 
+/* ---- Rules / export / sms ---- */
+.rules-section {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.rule-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.rule-add input {
+  flex: 1;
+  min-width: 160px;
+}
+.export-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.sms-field {
+  flex-basis: 100%;
+}
+.sms-field textarea {
+  font: inherit;
+  color: var(--fg);
+  background: var(--input-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.5rem;
+  width: 100%;
+  resize: vertical;
+}
+
 /* ---- M-Pesa STK ---- */
 .stk-status {
   text-align: center;

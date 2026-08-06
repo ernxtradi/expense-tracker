@@ -17,6 +17,7 @@ export default function Import() {
   const [source, setSource] = useState('');
   const [accountId, setAccountId] = useState('');
   const [file, setFile] = useState(null);
+  const [smsText, setSmsText] = useState('');
   const [batch, setBatch] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
@@ -27,14 +28,18 @@ export default function Import() {
   const categories = meta.data?.categories || [];
   const sources = meta.data?.sources || [];
 
+  const isSms = sources.find((s) => s.key === source)?.text;
+
   async function upload(e) {
     e.preventDefault();
     setError('');
     setResult(null);
-    if (!file || !source || !accountId) return setError('Pick a source, account, and file');
+    if (!source || !accountId) return setError('Pick a source and account');
     setBusy(true);
     try {
-      const { batch: b } = await ImportsAPI.upload({ file, source, accountId });
+      const { batch: b } = isSms
+        ? await ImportsAPI.uploadSms({ text: smsText, accountId })
+        : await ImportsAPI.upload({ file, source, accountId });
       setBatch(b);
       setRows(b.rows.map((r) => ({ ...r, categoryId: r.proposedCategoryId || '' })));
     } catch (err) {
@@ -110,14 +115,26 @@ export default function Import() {
               ))}
             </select>
           </label>
-          <label>
-            File (CSV or Excel)
-            <input
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              onChange={(e) => setFile(e.target.files[0] || null)}
-            />
-          </label>
+          {isSms ? (
+            <label className="sms-field">
+              Paste M-Pesa SMS (one message per line)
+              <textarea
+                rows="6"
+                value={smsText}
+                onChange={(e) => setSmsText(e.target.value)}
+                placeholder="SGH1ABCDE Confirmed. Ksh1,000.00 sent to ... on 1/8/26 ..."
+              />
+            </label>
+          ) : (
+            <label>
+              File (CSV or Excel)
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                onChange={(e) => setFile(e.target.files[0] || null)}
+              />
+            </label>
+          )}
           <button className="btn-primary" type="submit" disabled={busy}>
             {busy ? 'Parsing…' : 'Upload & review'}
           </button>

@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import {
   getSources,
   uploadStatement,
+  uploadSms,
   getBatch,
   commitBatch,
   discardBatch,
@@ -17,6 +18,7 @@ router.use(requireAuth);
 
 router.get('/sources', getSources);
 router.post('/', upload.single('file'), uploadStatement);
+router.post('/sms', uploadSms);
 router.get('/:id', getBatch);
 router.post('/:id/commit', commitBatch);
 router.delete('/:id', discardBatch);

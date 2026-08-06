@@ -54,7 +54,13 @@ Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
   writes a deduped expense (and settles a linked bill). 66 server tests (Daraja
   flow covered with a stubbed HTTP client). **Needs your Daraja sandbox keys**
   in `.env` and a public callback URL to run live.
-- Phase 6 — polish (auto-categorization rules, exports).
+- **Phase 6 — Polish ✅** custom auto-categorization rules (+ "apply to existing")
+  managed from the Categories page, CSV export (transactions + category summary),
+  an optional M-Pesa **SMS paste** import source, and a dashboard period selector.
+  73 server tests; SMS import + CSV export verified against real MongoDB.
+
+**All six build phases are implemented.** Remaining before production use is your
+own verification pass (below) and supplying real credentials/samples.
 
 ## Local development
 

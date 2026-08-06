@@ -1,5 +1,5 @@
 import { ImportBatch } from '../models/ImportBatch.js';
-import { createImportBatch, commitImportBatch } from '../services/importService.js';
+import { createImportBatch, createSmsImportBatch, commitImportBatch } from '../services/importService.js';
 import { listAdapters } from '../importers/registry.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../middleware/errorHandler.js';
@@ -20,6 +20,14 @@ export const uploadStatement = asyncHandler(async (req, res) => {
     buffer: req.file.buffer,
     fileName: req.file.originalname,
   });
+  res.status(201).json({ batch });
+});
+
+// POST /api/imports/sms — stage pasted M-Pesa SMS text (optional/heuristic).
+export const uploadSms = asyncHandler(async (req, res) => {
+  const { text, accountId } = req.body;
+  if (!text || !accountId) throw httpError(400, 'text and accountId are required');
+  const batch = await createSmsImportBatch(req.user.id, { text, accountId });
   res.status(201).json({ batch });
 });
 
