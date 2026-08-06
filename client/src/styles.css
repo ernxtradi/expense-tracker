@@ -600,6 +600,43 @@ label select {
 .loan-section {
   margin-bottom: 1.75rem;
 }
+
+/* ---- Import ---- */
+.import-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.import-form .btn-primary {
+  height: 38px;
+}
+.import-form .muted {
+  flex-basis: 100%;
+  margin: 0;
+}
+.review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1rem 0;
+  gap: 1rem;
+}
+.review-head > div {
+  display: flex;
+  gap: 0.5rem;
+}
+.dup-row {
+  opacity: 0.55;
+}
+.dup-row td .pill {
+  margin-left: 0.5rem;
+}
 .repay-history {
   border-top: 1px solid var(--border);
   padding-top: 0.75rem;

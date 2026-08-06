@@ -93,6 +93,24 @@ export const LoansAPI = {
   addRepayment: (id, body) => api.post(`/api/loans/${id}/repayments`, body),
 };
 
+export const ImportsAPI = {
+  sources: () => api.get('/api/imports/sources'),
+  getBatch: (id) => api.get(`/api/imports/${id}`),
+  commit: (id, decisions) => api.post(`/api/imports/${id}/commit`, { decisions }),
+  discard: (id) => api.del(`/api/imports/${id}`),
+  // Multipart upload — the JSON wrapper can't send a file.
+  upload: async ({ file, source, accountId }) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('source', source);
+    form.append('accountId', accountId);
+    const res = await fetch('/api/imports', { method: 'POST', credentials: 'include', body: form });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data && data.error) || 'Upload failed');
+    return data;
+  },
+};
+
 export const ReportsAPI = {
   dashboard: (params) => api.get('/api/reports/dashboard', params),
   byCategory: (params) => api.get('/api/reports/by-category', params),

@@ -38,7 +38,13 @@ Monorepo with npm workspaces: [`client/`](client), [`server/`](server),
   verified against real MongoDB. **Live passkey ceremony not yet exercised in a
   browser** (Chrome extension wasn't available) — the SimpleWebAuthn v13 client
   and server API shapes were verified statically against the installed packages.
-- Phases 3–6 — statement import, bills/loans depth, Daraja, polish.
+- **Phase 3 — Statement import ✅** adapter registry (M-Pesa + Equity, CSV & Excel),
+  header auto-detection, dedup by reference, keyword category proposals, and a
+  review-before-commit UI. 44 server tests; real multipart upload verified.
+  **Built against synthetic samples matching the assumed formats** — send a real
+  M-Pesa Excel/CSV and Equity statement to confirm/adjust the column mappings.
+  PDF import is deliberately deferred (see below).
+- Phases 4–6 — bills/loans depth, Daraja, polish.
 
 ## Local development
 

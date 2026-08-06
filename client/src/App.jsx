@@ -8,6 +8,7 @@ import Accounts from './features/accounts/Accounts.jsx';
 import Bills from './features/bills/Bills.jsx';
 import Loans from './features/loans/Loans.jsx';
 import Categories from './features/categories/Categories.jsx';
+import Import from './features/import/Import.jsx';
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="accounts" element={<Accounts />} />
         <Route path="bills" element={<Bills />} />
         <Route path="loans" element={<Loans />} />
+        <Route path="import" element={<Import />} />
         <Route path="categories" element={<Categories />} />
       </Route>
     </Routes>
