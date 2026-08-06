@@ -59,6 +59,13 @@ describe('CSV export', () => {
     expect(res.text).toContain('250');
   });
 
+  test('neutralizes CSV formula injection in text cells', async () => {
+    await post('/api/transactions', { accountId, type: 'expense', amount: 10, merchant: '=cmd()' });
+    const res = await get('/api/export/transactions.csv');
+    expect(res.text).toContain("'=cmd()"); // prefixed with a single quote
+    expect(res.text).not.toMatch(/,=cmd\(\)/); // never a bare leading =
+  });
+
   test('summary.csv aggregates by category', async () => {
     const food = await categoryId('Food');
     await post('/api/transactions', { accountId, type: 'expense', amount: 300, categoryId: food });

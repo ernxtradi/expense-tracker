@@ -10,7 +10,11 @@ import { toNumber } from '../utils/money.js';
 import { rangeStart, rangeEnd } from '../utils/dates.js';
 
 const esc = (v) => {
-  const s = v === null || v === undefined ? '' : String(v);
+  let s = v === null || v === undefined ? '' : String(v);
+  // CSV formula-injection guard for TEXT cells: a value starting with = + - @
+  // (or a control char) can execute in Excel/Sheets. Prefix a single quote to
+  // neutralize it. Numbers are exported as-is (amounts are non-negative).
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 const toCsv = (headers, rows) =>
