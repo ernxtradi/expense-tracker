@@ -38,6 +38,14 @@ export const env = {
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/finances',
   JWT_SECRET: isTest ? 'test-secret' : required('JWT_SECRET'),
   SESSION_TTL: process.env.SESSION_TTL || '7d',
+  // Session-cookie Secure flag. Defaults to on in production (HTTPS via
+  // `tailscale serve`). Set COOKIE_SECURE=false only to test over a plain-HTTP
+  // localhost tunnel, where Firefox/Safari would otherwise drop a Secure cookie
+  // and bounce you straight back to the login screen.
+  COOKIE_SECURE:
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === 'true'
+      : NODE_ENV === 'production',
 
   // WebAuthn (Phase 1)
   RP_ID: process.env.RP_ID || 'localhost',

@@ -12,7 +12,7 @@ export function issueSession(res, userId) {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.isProd, // requires HTTPS in production (Tailscale serve)
+    secure: env.COOKIE_SECURE, // HTTPS-only in prod; off for a localhost tunnel
     path: '/',
     maxAge: 1000 * 60 * 60 * 24 * 30, // 30d ceiling; JWT exp is the real limit
   });
